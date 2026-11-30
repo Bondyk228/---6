@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VolunteerShift — Бронювання волонтерських змін (Варіант 8, capacity = 1)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --primary: #1e3a8a;
+      --primary-hover: #172554;
+      --focus: #2563eb;
+      --error: #b91c1c;
+      --error-bg: #fef2f2;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --success: #15803d;
+      --success-bg: #f0fdf4;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Skip Link */
+    .skip-link {
+      position: absolute;
+      left: -9999px;
+      top: 8px;
+      background: var(--primary);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-weight: 600;
+      text-decoration: none;
+      z-index: 1000;
+    }
+    .skip-link:focus {
+      left: 12px;
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+    }
+
+    /* Global Visible Focus */
+    :focus-visible {
+      outline: 3px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+    }
+    .header-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+    .badge-cap {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #93c5fd;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 920px;
+      margin: 24px auto;
+      padding: 0 16px 48px;
+    }
+
+    h1 {
+      font-size: 1.55rem;
+      margin: 0 0 16px;
+    }
+    h2 {
+      font-size: 1.2rem;
+      margin: 0 0 12px;
+    }
+
+    /* Progress Indicator */
+    .stepper {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .step-item {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .step-item.active {
+      border-color: var(--primary);
+      background: #eff6ff;
+      color: var(--primary);
+      font-weight: 700;
+    }
+    .step-item.done {
+      border-color: var(--success);
+      background: var(--success-bg);
+      color: var(--success);
+      font-weight: 600;
+    }
+    .step-num {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Draft banner */
+    .draft-bar {
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 0.88rem;
+    }
+
+    /* Alerts & Banners */
+    .alert-box {
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      border: 2px solid;
+    }
+    .alert-error {
+      background: var(--error-bg);
+      border-color: var(--error);
+      color: #7f1d1d;
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      border-color: var(--warn);
+      color: #78350f;
+    }
+    .alert-success {
+      background: var(--success-bg);
+      border-color: var(--success);
+      color: #14532d;
+    }
+    .alert-box h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+    }
+    .alert-box ul {
+      margin: 6px 0 0;
+      padding-left: 20px;
+    }
+    .alert-box a {
+      color: inherit;
+      font-weight: 600;
+    }
+
+    /* Slot Cards (Radio Group) */
+    fieldset.slot-fieldset {
+      border: none;
+      padding: 0;
+      margin: 0 0 18px;
+    }
+    .slot-list {
+      display: grid;
+      gap: 12px;
+    }
+    .slot-option {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .slot-option:has(input:checked) {
+      border-color: var(--primary);
+      background: #eff6ff;
+    }
+    .slot-option.disabled {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+    .slot-option input[type="radio"] {
+      margin-top: 4px;
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+    .slot-meta {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .tag-avail {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--success-bg);
+      color: var(--success);
+      border: 1px solid #86efac;
+    }
+    .tag-busy {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--error-bg);
+      color: var(--error);
+      border: 1px solid #fca5a5;
+    }
+    .tag-race {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      background: var(--warn-bg);
+      color: var(--warn);
+      border: 1px solid #fcd34d;
+    }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .stepper { grid-template-columns: 1fr; }
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+    }
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+    label {
+      font-weight: 600;
+      margin-bottom: 5px;
+      font-size: 0.94rem;
+    }
+    .req-mark {
+      color: var(--error);
+      font-weight: 700;
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    input[type="text"],
+    input[type="email"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+    input[aria-invalid="true"],
+    select[aria-invalid="true"],
+    textarea[aria-invalid="true"] {
+      border-color: var(--error);
+      background: var(--error-bg);
+    }
+    .field-error {
+      color: var(--error);
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-top: 5px;
+      min-height: 1.2em;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .checkbox-row input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      margin-top: 3px;
+      accent-color: var(--primary);
+    }
+
+    /* Summary Table */
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 18px;
+    }
+    .summary-table th,
+    .summary-table td {
+      text-align: left;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      font-size: 0.94rem;
+    }
+    .summary-table th {
+      width: 34%;
+      background: #f1f5f9;
+      font-weight: 600;
+    }
+
+    /* Buttons */
+    .btn-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 20px;
+    }
+    button {
+      padding: 11px 18px;
+      border-radius: 6px;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      background: #fff;
+      color: var(--text);
+      border-color: #64748b;
+    }
+    .btn-secondary:hover { background: #f1f5f9; }
+    .btn-danger {
+      background: var(--error);
+      color: #fff;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.84rem;
+    }
+
+    /* Accessible Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 900;
+    }
+    .modal-dialog {
+      background: #fff;
+      border: 2px solid var(--text);
+      border-radius: 10px;
+      max-width: 480px;
+      width: 100%;
+      padding: 22px;
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link">Перейти до основного вмісту</a>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">VolunteerShift — Система обліку волонтерських змін</div>
+      <div class="badge-cap" aria-label="Обмеження місткості: 1 волонтер на слот">Правило варіанту: capacity = 1</div>
+    </div>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <h1>Бронювання волонтерської зміни</h1>
+
+    <!-- Progress Indicator -->
+    <nav aria-label="Етапи оформлення бронювання">
+      <ol class="stepper" id="stepper">
+        <li class="step-item active" id="ind-1" aria-current="step">
+          <span class="step-num">Крок 1 із 3</span>
+          Вибір заходу та часового слота
+        </li>
+        <li class="step-item" id="ind-2">
+          <span class="step-num">Крок 2 із 3</span>
+          Контактні дані волонтера
+        </li>
+        <li class="step-item" id="ind-3">
+          <span class="step-num">Крок 3 із 3</span>
+          Перевірка та підтвердження
+        </li>
+      </ol>
+    </nav>
+
+    <!-- Auto-save status bar -->
+    <div class="draft-bar" role="status" aria-live="polite">
+      <span id="draft-status">Чернетка форми автоматично зберігається у браузері (localStorage).</span>
+      <button type="button" class="btn-secondary btn-sm" id="btn-reset-demo">Скинути дані та слоти</button>
+    </div>
+
+    <!-- Error Summary (Dynamic Alert) -->
+    <div id="error-summary" class="alert-box alert-error hidden" role="alert" tabindex="-1">
+      <h3 id="error-summary-title">Не вдалося продовжити. Виправте наступні помилки:</h3>
+      <ul id="error-summary-list"></ul>
+    </div>
+
+    <!-- Business Error Banner (409 slot_unavailable) -->
+    <div id="business-banner" class="alert-box alert-warn hidden" role="alert" tabindex="-1">
+      <h3>Обрана зміна щойно стала недоступною</h3>
+      <p id="business-banner-text" style="margin: 4px 0 10px;">
+        Інший волонтер встиг забронювати цей часовий слот раніше (діє обмеження capacity = 1). Ваші введені контактні дані збережено — будь ласка, оберіть інший вільний слот.
+      </p>
+      <button type="button" class="btn-primary btn-sm" id="btn-back-to-slots">Обрати інший вільний слот</button>
+    </div>
+
+    <!-- STEP 1: Select Event & Shift Slot -->
+    <section id="step-1" class="card" aria-labelledby="h-step-1">
+      <h2 id="h-step-1">Крок 1. Оберіть волонтерський захід та доступний часовий слот</h2>
+
+      <div class="form-group" style="margin-bottom: 18px;">
+        <label for="event-select">Волонтерський захід (event_id) <span class="req-mark">* (обов'язково)</span></label>
+        <select id="event-select" name="event_id">
+          <option value="evt-1">Фасування продуктових наборів (humanitarian_aid — вул. Промислова, 14)</option>
+          <option value="evt-2">Чергування у пункті підтримки (shelter_duty — пр-т Берестейський, 42)</option>
+        </select>
+      </div>
+
+      <fieldset class="slot-fieldset">
+        <legend style="font-weight: 600; margin-bottom: 8px;">
+          Доступні часові слоти (slot_id) <span class="req-mark">* (обов'язково)</span>
+        </legend>
+        <div id="slot-error" class="field-error" aria-live="polite"></div>
+        <div class="slot-list" id="slot-list"></div>
+      </fieldset>
+
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btn-to-step-2">Далі: Введення даних →</button>
+      </div>
+    </section>
+
+    <!-- STEP 2: Volunteer Contact Details -->
+    <section id="step-2" class="card hidden" aria-labelledby="h-step-2">
+      <h2 id="h-step-2">Крок 2. Заповніть контактні дані волонтера</h2>
+      <p class="hint" style="margin-bottom: 16px;">Поля зірочкою (*) є обов'язковими. Введені дані зберігаються автоматично.</p>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="full_name">ПІБ волонтера (full_name) <span class="req-mark">* (обов'язково)</span></label>
+          <input type="text" id="full_name" name="full_name" autocomplete="name" aria-required="true" aria-describedby="err-full_name" />
+          <div id="err-full_name" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="email">Електронна пошта (email) <span class="req-mark">* (обов'язково)</span></label>
+          <input type="email" id="email" name="email" autocomplete="email" aria-required="true" aria-describedby="err-email" />
+          <div id="err-email" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="phone">Контактний телефон (phone) <span class="req-mark">* (обов'язково)</span></label>
+          <span class="hint" id="hint-phone">Формат: +380XXXXXXXXX</span>
+          <input type="tel" id="phone" name="phone" autocomplete="tel" aria-required="true" aria-describedby="hint-phone err-phone" />
+          <div id="err-phone" class="field-error"></div>
+        </div>
+
+        <div class="form-group">
+          <label for="telegram_handle">Нікнейм у Telegram (telegram_handle)</label>
+          <span class="hint" id="hint-tg">Необов'язково. Починається з @ (5–32 символи)</span>
+          <input type="text" id="telegram_handle" name="telegram_handle" aria-describedby="hint-tg err-telegram_handle" />
+          <div id="err-telegram_handle" class="field-error"></div>
+        </div>
+
+        <div class="form-group full">
+          <label for="volunteer_note">Коментар до бронювання (volunteer_note)</label>
+          <span class="hint" id="hint-note">Необов'язково, до 500 символів</span>
+          <textarea id="volunteer_note" name="volunteer_note" rows="3" aria-describedby="hint-note err-volunteer_note"></textarea>
+          <div id="err-volunteer_note" class="field-error"></div>
+        </div>
+
+        <div class="form-group full">
+          <div class="checkbox-row">
+            <input type="checkbox" id="consent" name="consent" aria-required="true" aria-describedby="err-consent" />
+            <label for="consent" style="margin: 0; font-weight: 500;">
+              Погоджуюся на обробку персональних даних (AES-256) та зобов'язуюся повідомити заздалегідь у разі скасування зміни <span class="req-mark">* (обов'язково)</span>
+            </label>
+          </div>
+          <div id="err-consent" class="field-error"></div>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="btn-back-1">← Назад до вибору слота</button>
+        <button type="button" class="btn-primary" id="btn-to-step-3">Далі: Перевірка даних →</button>
+      </div>
+    </section>
+
+    <!-- STEP 3: Review & Confirm -->
+    <section id="step-3" class="card hidden" aria-labelledby="h-step-3">
+      <h2 id="h-step-3">Крок 3. Перевірка параметрів та підтвердження бронювання</h2>
+      <p class="hint" style="margin-bottom: 14px;">
+        Після натискання кнопки «Підтвердити бронювання» система перевірить доступність слота (capacity = 1) та закріпить зміну за вами.
+      </p>
+
+      <table class="summary-table" aria-label="Зведені дані бронювання">
+        <tbody id="review-tbody"></tbody>
+      </table>
+
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="btn-back-2">← Редагувати контактні дані</button>
+        <button type="button" class="btn-primary" id="btn-submit-booking">Підтвердити бронювання</button>
+      </div>
+    </section>
+
+    <!-- STEP 4: Success Screen (201 Created) -->
+    <section id="step-success" class="card hidden" aria-labelledby="h-success">
+      <div class="alert-box alert-success" role="status" aria-live="polite">
+        <h2 id="h-success" style="margin: 0 0 6px;">Бронювання успішно створено!</h2>
+        <p style="margin: 0;">
+          Номер заявки: <strong id="created-booking-id"></strong> | Поточний статус: <strong>REQUESTED</strong>.
+          Часовий слот заблоковано для інших волонтерів відповідно до правила <strong>capacity = 1</strong>.
+        </p>
+      </div>
+
+      <table class="summary-table" aria-label="Деталі створеного бронювання">
+        <tbody id="success-tbody"></tbody>
+      </table>
+
+      <div class="btn-row">
+        <button type="button" class="btn-primary" id="btn-new-booking">Забронювати ще одну зміну</button>
+        <button type="button" class="btn-danger" id="btn-open-cancel">Скасувати бронювання</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Accessible Cancel Modal -->
+  <div id="cancel-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-dialog">
+      <h2 id="modal-title" style="color: var(--error);">Підтвердження скасування зміни</h2>
+      <p>Ви дійсно бажаєте скасувати бронювання? Статус зміниться на <strong>CANCELLED</strong>, а слот (capacity = 1) знову стане доступним для інших волонтерів.</p>
+      <div class="btn-row">
+        <button type="button" class="btn-danger" id="btn-confirm-cancel">Так, скасувати запис</button>
+        <button type="button" class="btn-secondary" id="btn-close-modal">Залишити без змін</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "volunteer_booking_draft_v1";
+
+    const INITIAL_SLOTS = {
+      "evt-1": [
+        {
+          slot_id: "33333333-3333-4333-8333-333333333333",
+          time: "05.12.2026 | 08:00 – 12:00 UTC",
+          status: "available", // 1/1 free
+          simulateRaceConflict: false
+        },
+        {
+          slot_id: "44444444-4444-4444-8444-444444444444",
+          time: "05.12.2026 | 13:00 – 17:00 UTC",
+          status: "booked", // 0/1 busy
+          simulateRaceConflict: false
+        },
+        {
+          slot_id: "55555555-5555-4555-8555-555555555555",
+          time: "06.12.2026 | 09:00 – 13:00 UTC (Симуляція конфлікту 409 при записі)",
+          status: "available",
+          simulateRaceConflict: true
+        }
+      ],
+      "evt-2": [
+        {
+          slot_id: "66666666-6666-4666-8666-666666666666",
+          time: "07.12.2026 | 10:00 – 14:00 UTC",
+          status: "available",
+          simulateRaceConflict: false
+        }
+      ]
+    };
+
+    let slotsState = JSON.parse(JSON.stringify(INITIAL_SLOTS));
+    let currentStep = 1;
+    let lastCreatedBooking = null;
+    let lastFocusedBeforeModal = null;
+
+    const formState = {
+      event_id: "evt-1",
+      slot_id: "",
+      full_name: "",
+      email: "",
+      phone: "",
+      telegram_handle: "",
+      volunteer_note: "",
+      consent: false
+    };
+
+    // Load draft from localStorage
+    function loadDraft() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          Object.assign(formState, JSON.parse(saved));
+          document.getElementById("draft-status").textContent = "Відновлено збережену чернетку даних із localStorage.";
+        }
+      } catch (e) {}
+    }
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(formState));
+        const now = new Date().toLocaleTimeString("uk-UA", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        document.getElementById("draft-status").textContent = `Чернетку автоматично збережено о ${now}.`;
+      } catch (e) {}
+    }
+
+    function clearErrors() {
+      const summary = document.getElementById("error-summary");
+      summary.classList.add("hidden");
+      document.getElementById("error-summary-list").innerHTML = "";
+      document.getElementById("slot-error").textContent = "";
+      ["full_name", "email", "phone", "telegram_handle", "volunteer_note", "consent"].forEach(id => {
+        const el = document.getElementById(id);
+        const errEl = document.getElementById("err-" + id);
+        if (el) el.removeAttribute("aria-invalid");
+        if (errEl) errEl.textContent = "";
+      });
+    }
+
+    function showErrorSummary(errors) {
+      const summary = document.getElementById("error-summary");
+      const list = document.getElementById("error-summary-list");
+      list.innerHTML = "";
+      errors.forEach(err => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.href = "#" + err.targetId;
+        a.textContent = err.message;
+        a.addEventListener("click", (e) => {
+          e.preventDefault();
+          const target = document.getElementById(err.targetId);
+          if (target) target.focus();
+        });
+        li.appendChild(a);
+        list.appendChild(li);
+
+        const field = document.getElementById(err.targetId);
+        const inline = document.getElementById("err-" + err.targetId);
+        if (field) field.setAttribute("aria-invalid", "true");
+        if (inline) inline.textContent = err.message;
+      });
+      summary.classList.remove("hidden");
+      summary.focus();
+    }
+
+    function renderSlots() {
+      const container = document.getElementById("slot-list");
+      container.innerHTML = "";
+      const list = slotsState[formState.event_id] || [];
+
+      list.forEach((slot, idx) => {
+        const isBooked = slot.status === "booked";
+        const label = document.createElement("label");
+        label.className = "slot-option" + (isBooked ? " disabled" : "");
+
+        const radio = document.createElement("input");
+        radio.type = "radio";
+        radio.name = "slot_id";
+        radio.value = slot.slot_id;
+        radio.id = "slot-radio-" + idx;
+        radio.disabled = isBooked;
+        radio.checked = !isBooked && formState.slot_id === slot.slot_id;
+
+        radio.addEventListener("change", () => {
+          formState.slot_id = slot.slot_id;
+          saveDraft();
+        });
+
+        const body = document.createElement("div");
+        const title = document.createElement("div");
+        title.innerHTML = `<strong>${slot.time}</strong>`;
+
+        const meta = document.createElement("div");
+        meta.className = "slot-meta";
+        meta.textContent = isBooked
+          ? "Місткість: 0 / 1 вільно — Слот вже заброньовано іншим волонтером"
+          : "Місткість: 1 / 1 вільно (capacity = 1)";
+
+        const badge = document.createElement("span");
+        if (isBooked) {
+          badge.className = "tag-busy";
+          badge.textContent = "ЗАЙНЯТО (недоступно)";
+        } else if (slot.simulateRaceConflict) {
+          badge.className = "tag-race";
+          badge.textContent = "ДОСТУПНО (тест-сценарій: слот займуть перед підтвердженням)";
+        } else {
+          badge.className = "tag-avail";
+          badge.textContent = "ДОСТУПНО ДЛЯ БРОНЮВАННЯ";
+        }
+
+        body.appendChild(title);
+        body.appendChild(meta);
+        body.appendChild(badge);
+        label.appendChild(radio);
+        label.appendChild(body);
+        container.appendChild(label);
+      });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById("event-select").value = formState.event_id;
+      document.getElementById("full_name").value = formState.full_name;
+      document.getElementById("email").value = formState.email;
+      document.getElementById("phone").value = formState.phone;
+      document.getElementById("telegram_handle").value = formState.telegram_handle;
+      document.getElementById("volunteer_note").value = formState.volunteer_note;
+      document.getElementById("consent").checked = !!formState.consent;
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+      clearErrors();
+      document.getElementById("business-banner").classList.add("hidden");
+
+      ["step-1", "step-2", "step-3", "step-success"].forEach(id => {
+        document.getElementById(id).classList.add("hidden");
+      });
+
+      [1, 2, 3].forEach(n => {
+        const ind = document.getElementById("ind-" + n);
+        ind.classList.remove("active", "done");
+        ind.removeAttribute("aria-current");
+        if (step > n) ind.classList.add("done");
+        if (step === n) {
+          ind.classList.add("active");
+          ind.setAttribute("aria-current", "step");
+        }
+      });
+
+      if (step === 1) {
+        renderSlots();
+        document.getElementById("step-1").classList.remove("hidden");
+        document.getElementById("h-step-1").focus();
+      } else if (step === 2) {
+        syncInputsFromState();
+        document.getElementById("step-2").classList.remove("hidden");
+        document.getElementById("full_name").focus();
+      } else if (step === 3) {
+        renderReviewTable("review-tbody");
+        document.getElementById("step-3").classList.remove("hidden");
+        document.getElementById("btn-submit-booking").focus();
+      } else if (step === 4) {
+        renderReviewTable("success-tbody");
+        document.getElementById("step-success").classList.remove("hidden");
+        document.getElementById("h-success").setAttribute("tabindex", "-1");
+        document.getElementById("h-success").focus();
+      }
+    }
+
+    function getSelectedEventAndSlot() {
+      const eventSelect = document.getElementById("event-select");
+      const eventText = eventSelect.options[eventSelect.selectedIndex].text;
+      const slot = (slotsState[formState.event_id] || []).find(s => s.slot_id === formState.slot_id);
+      return { eventText, slot };
+    }
+
+    function renderReviewTable(tbodyId) {
+      const { eventText, slot } = getSelectedEventAndSlot();
+      const rows = [
+        ["Волонтерський захід", eventText],
+        ["Обраний часовий слот", slot ? `${slot.time} (capacity = 1)` : formState.slot_id],
+        ["ПІБ волонтера (full_name)", formState.full_name],
+        ["Електронна пошта (email)", formState.email],
+        ["Контактний телефон (phone)", formState.phone],
+        ["Telegram (telegram_handle)", formState.telegram_handle || "— не вказано —"],
+        ["Коментар (volunteer_note)", formState.volunteer_note || "— без коментаря —"]
+      ];
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = rows.map(([k, v]) => `<tr><th>${k}</th><td>${escapeHtml(v)}</td></tr>`).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function validateStep1() {
+      clearErrors();
+      const slot = (slotsState[formState.event_id] || []).find(s => s.slot_id === formState.slot_id && s.status === "available");
+      if (!slot) {
+        const firstRadio = document.querySelector('#slot-list input[type="radio"]:not(:disabled)');
+        const targetId = firstRadio ? firstRadio.id : "event-select";
+        document.getElementById("slot-error").textContent = "Оберіть один із доступних часових слотів для продовження.";
+        showErrorSummary([{ targetId, message: "Оберіть доступний часовий слот волонтерської зміни." }]);
+        return false;
+      }
+      return true;
+    }
+
+    function validateStep2() {
+      clearErrors();
+      const errors = [];
+
+      const name = formState.full_name.trim();
+      if (name.length < 2 || name.length > 120) {
+        errors.push({ targetId: "full_name", message: "Вкажіть ваше прізвище та ім'я (від 2 до 120 символів)." });
+      }
+
+      const email = formState.email.trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        errors.push({ targetId: "email", message: "Вкажіть коректну адресу електронної пошти (наприклад, name@domain.com)." });
+      }
+
+      const phone = formState.phone.trim();
+      if (!/^\+380\d{9}$/.test(phone)) {
+        errors.push({ targetId: "phone", message: "Введіть номер телефону у форматі +380XXXXXXXXX (9 цифр після +380)." });
+      }
+
+      const tg = formState.telegram_handle.trim();
+      if (tg && !/^@[a-zA-Z0-9_]{4,31}$/.test(tg)) {
+        errors.push({ targetId: "telegram_handle", message: "Нікнейм Telegram має починатися з @ та містити 5–32 латинські символи." });
+      }
+
+      if (formState.volunteer_note.length > 500) {
+        errors.push({ targetId: "volunteer_note", message: "Коментар перевищує 500 символів. Скоротіть текст." });
+      }
+
+      if (!formState.consent) {
+        errors.push({ targetId: "consent", message: "Підтвердіть згоду на обробку персональних даних та правила скасування." });
+      }
+
+      if (errors.length > 0) {
+        showErrorSummary(errors);
+        return false;
+      }
+      return true;
+    }
+
+    // Event bindings
+    document.getElementById("event-select").addEventListener("change", (e) => {
+      formState.event_id = e.target.value;
+      formState.slot_id = "";
+      saveDraft();
+      renderSlots();
+    });
+
+    ["full_name", "email", "phone", "telegram_handle", "volunteer_note"].forEach(id => {
+      document.getElementById(id).addEventListener("input", (e) => {
+        formState[id] = e.target.value;
+        saveDraft();
+      });
+    });
+
+    document.getElementById("consent").addEventListener("change", (e) => {
+      formState.consent = e.target.checked;
+      saveDraft();
+    });
+
+    document.getElementById("btn-to-step-2").addEventListener("click", () => {
+      if (validateStep1()) goToStep(2);
+    });
+
+    document.getElementById("btn-back-1").addEventListener("click", () => goToStep(1));
+
+    document.getElementById("btn-to-step-3").addEventListener("click", () => {
+      if (validateStep2()) goToStep(3);
+    });
+
+    document.getElementById("btn-back-2").addEventListener("click", () => goToStep(2));
+
+    document.getElementById("btn-submit-booking").addEventListener("click", () => {
+      const { slot } = getSelectedEventAndSlot();
+      if (!slot || slot.status === "booked" || slot.simulateRaceConflict) {
+        // Simulate HTTP 409 slot_unavailable (capacity = 1)
+        if (slot) {
+          slot.status = "booked";
+          slot.simulateRaceConflict = false;
+        }
+        formState.slot_id = "";
+        saveDraft();
+        const banner = document.getElementById("business-banner");
+        banner.classList.remove("hidden");
+        banner.focus();
+        return;
+      }
+
+      // Success HTTP 201 Created
+      slot.status = "booked";
+      lastCreatedBooking = {
+        booking_id: "77777777-7777-4777-8777-" + Math.floor(100000000000 + Math.random() * 900000000000),
+        event_id: formState.event_id,
+        slot_id: slot.slot_id
+      };
+      document.getElementById("created-booking-id").textContent = lastCreatedBooking.booking_id;
+      localStorage.removeItem(STORAGE_KEY);
+      document.getElementById("draft-status").textContent = "Заявку відправлено, тимчасову чернетку очищено.";
+      goToStep(4);
+    });
+
+    document.getElementById("btn-back-to-slots").addEventListener("click", () => {
+      goToStep(1);
+    });
+
+    document.getElementById("btn-new-booking").addEventListener("click", () => {
+      formState.slot_id = "";
+      goToStep(1);
+    });
+
+    document.getElementById("btn-reset-demo").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      slotsState = JSON.parse(JSON.stringify(INITIAL_SLOTS));
+      Object.assign(formState, {
+        event_id: "evt-1",
+        slot_id: "",
+        full_name: "",
+        email: "",
+        phone: "",
+        telegram_handle: "",
+        volunteer_note: "",
+        consent: false
+      });
+      document.getElementById("draft-status").textContent = "Демо-стан та слоти скинуто до початкових значень.";
+      goToStep(1);
+    });
+
+    // Modal with Focus Trap & Esc handling
+    const modal = document.getElementById("cancel-modal");
+    document.getElementById("btn-open-cancel").addEventListener("click", () => {
+      lastFocusedBeforeModal = document.activeElement;
+      modal.classList.remove("hidden");
+      document.getElementById("btn-close-modal").focus();
+    });
+
+    function closeModal() {
+      modal.classList.add("hidden");
+      if (lastFocusedBeforeModal) lastFocusedBeforeModal.focus();
+    }
+
+    document.getElementById("btn-close-modal").addEventListener("click", closeModal);
+
+    document.getElementById("btn-confirm-cancel").addEventListener("click", () => {
+      if (lastCreatedBooking) {
+        const s = (slotsState[lastCreatedBooking.event_id] || []).find(x => x.slot_id === lastCreatedBooking.slot_id);
+        if (s) s.status = "available"; // Free slot back (capacity = 1)
+      }
+      closeModal();
+      formState.slot_id = "";
+      document.getElementById("draft-status").textContent = "Бронювання скасовано (status = cancelled). Слот знову доступний!";
+      goToStep(1);
+    });
+
+    modal.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusables = modal.querySelectorAll("button");
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    // Init
+    loadDraft();
+    syncInputsFromState();
+    renderSlots();
+  </script>
+</body>
+</html>
